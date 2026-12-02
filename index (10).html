@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soda Brands Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a teaching exhibit, clear and calm, like a museum label wall
+   IDEA: the soda aisle: three shelves, one per company, each brand a can you pick up
+   PICTURE: brand "cans" (buttons) on company shelves; picking one opens its label: products + ingredients
+   COLOUR and TYPE: Coke red, Pepsi navy, Dr Pepper gold on a warm white ground; Space Grotesk + Inter
+   LAYOUT: shelves left, open label right (sticky); ingredient glossary below; stacks under 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#F7F6F2,#121212);--card:light-dark(#FFFFFF,#1D1D1D);--ink:light-dark(#1A1A1A,#EDEDED);
+--mute:light-dark(#4F4F4F,#B5B5B5);--line:light-dark(#E2DFD7,#333);--soft:light-dark(#F1EFE9,#262626);
+--ko:#C8202F;--pep:#17377A;--kdp:#8B5A2B;
+--koT:light-dark(#A3121F,#FF7B84);--pepT:light-dark(#17377A,#8FB0F5);--kdpT:light-dark(#6B3F1A,#E0B48A);
+--hi:light-dark(#FFF1B8,#4A3F12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header h1{font-size:clamp(32px,5vw,52px)}
+header p{max-width:760px;color:var(--mute);margin:12px 0 0;font-size:17px}
+.howto{margin-top:10px;font-size:14px;color:var(--mute)}
+.cos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.co{background:var(--card);border-radius:14px;padding:18px 20px;border-top:8px solid var(--c)}
+.co h2{font-size:20px}
+.co .n{display:flex;gap:22px;margin-top:10px;flex-wrap:wrap}
+.co .n b{display:block;font-family:'Space Grotesk',sans-serif;font-size:32px;color:var(--t);line-height:1.1}
+.co .n span{font-size:13px;color:var(--mute)}
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.shelf{background:var(--card);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.shelf h3{font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.shelf h3 i{width:14px;height:14px;border-radius:3px;background:var(--c);display:inline-block}
+.brands{display:flex;flex-wrap:wrap;gap:8px}
+.b{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:22px;border:2px solid var(--c);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s}
+.b small{font-size:12px;font-weight:600;background:var(--soft);border-radius:10px;padding:1px 7px;color:var(--mute)}
+.b:hover{background:var(--soft)}
+.b[aria-pressed=true]{background:var(--c);color:#fff}
+.b[aria-pressed=true] small{background:rgba(255,255,255,.25);color:#fff}
+.b.dim{opacity:.32}
+.b.match{box-shadow:0 0 0 4px var(--hi)}
+.b:focus-visible,.ing:focus-visible,.tool:focus-visible{outline:3px solid #1E6BFF;outline-offset:2px}
+.label{background:var(--card);border-radius:14px;padding:22px 24px;border-top:10px solid var(--c,#999)}
+@media(min-width:901px){.label{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.label .co-name{font-size:13px;font-weight:600;color:var(--t);text-transform:none}
+.label h2{font-size:32px;margin:4px 0 6px}
+.label .meta{font-size:14px;color:var(--mute)}
+.label h3{font-size:16px;margin:20px 0 8px}
+.prods{list-style:none;margin:0;padding:0;columns:2;column-gap:20px}
+.prods li{break-inside:avoid;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tag{font-size:11px;font-weight:700;border-radius:8px;padding:1px 6px;margin-left:6px;white-space:nowrap;background:var(--soft);color:var(--mute)}
+.tag.z{background:light-dark(#E3F0FF,#17304F);color:light-dark(#0F3E7A,#A9CCFF)}
+.ings{display:flex;flex-wrap:wrap;gap:6px}
+.ing{font:inherit;font-size:14px;min-height:36px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.ing.on{background:var(--hi);border-color:transparent;font-weight:600}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.empty{color:var(--mute);font-size:16px}
+.empty b{color:var(--ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.tool{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--soft)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:var(--hi)}
+td button{font:inherit;font-weight:600;background:none;border:0;padding:6px 0;color:var(--ink);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;min-height:36px}
+.grp{font-size:12px;color:var(--mute)}
+.src{font-size:13px;color:var(--mute);line-height:1.55}
+.src ol{padding-left:20px;margin:6px 0 0}
+.src a{color:var(--pepT)}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+.kicker{font-size:14px;font-weight:600;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.stat{display:flex;flex-direction:column;gap:4px;background:var(--card);border-radius:14px;padding:20px 22px;border-top:8px solid var(--c);color:var(--ink);text-decoration:none;transition:transform .15s}
+.stat:hover{transform:translateY(-2px)}.stat:focus-visible,.back:focus-visible,.seg:focus-visible{outline:3px solid #1E6BFF;outline-offset:2px}
+.stat .big{font-family:'Space Grotesk',sans-serif;font-size:clamp(34px,4vw,46px);font-weight:700;color:var(--t);line-height:1.1}
+.stat .go{margin-top:8px;font-size:14px;font-weight:600;color:var(--t)}
+.chart{background:var(--card);border-radius:14px;padding:clamp(18px,3vw,32px);margin-top:20px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:10px 0 18px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.yr{width:56px;flex:none;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700}
+.bar{flex:1;display:flex;height:50px;border-radius:8px;overflow:hidden;font-size:15px;font-weight:600}
+.seg{display:flex;align-items:center;padding-left:10px;color:#fff;text-decoration:none;white-space:nowrap;overflow:hidden}
+.seg.oth{background:light-dark(#D9D6CE,#444);color:var(--ink);font-weight:500}
+.top3{width:104px;flex:none;font-size:13px;color:var(--mute)}.top3 b{color:var(--ink)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.duo>div{background:var(--card);border-radius:14px;padding:20px 22px}
+.duo h3{font-size:19px;margin-bottom:10px}
+.tl div{display:flex;gap:12px;font-size:15px;padding:4px 0}.tl b{width:72px;flex:none;color:var(--kdpT)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;margin-top:10px}
+.tiles div{background:var(--soft);border-radius:10px;padding:8px 4px;font-size:13px}.tiles b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;background:var(--card);margin-bottom:18px}
+.meter{display:flex;align-items:center;gap:10px;min-width:150px}.meter span{flex:1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;background:light-dark(#3D3D3D,#CFCFCF)}
+.cta{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:var(--card);border-radius:14px;padding:22px 26px;margin-top:20px}
+.go-btn{display:inline-flex;align-items:center;min-height:52px;padding:12px 24px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;text-decoration:none}
+.go-btn:focus-visible{outline:3px solid #1E6BFF;outline-offset:2px}
+.tgl{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
+.tg{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid var(--c);background:var(--c);color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tg[aria-pressed=false]{background:var(--card);color:var(--mute);text-decoration:line-through}
+.tg:focus-visible{outline:3px solid #1E6BFF;outline-offset:2px}
+.tlnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px;flex-wrap:wrap}
+.tlwrap{overflow-x:auto;background:var(--card);border-radius:14px;scroll-behavior:smooth;overscroll-behavior-x:contain}
+.tlwrap:focus-visible{outline:3px solid #1E6BFF;outline-offset:2px}
+.tlin{position:relative}
+.tick{position:absolute;font-size:13px;font-weight:600;color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.grid{position:absolute;top:0;width:1px;background:var(--line);pointer-events:none}
+.brk{position:absolute;top:0;width:10px;background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 6px);pointer-events:none}
+.tdot{position:absolute;width:18px;height:18px;margin:0;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer;transform:translate(-50%,0);box-shadow:0 0 0 2px var(--card)}
+.tdot.bo{border-radius:3px;width:16px;height:16px;transform:translate(-50%,1px) rotate(45deg)}
+.tdot.v{background:var(--card);box-shadow:inset 0 0 0 4px var(--c),0 0 0 2px var(--card)}
+.tdot:hover,.tdot[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.tdot:focus-visible{outline:3px solid #1E6BFF;outline-offset:2px}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:8px 11px;border-radius:9px;max-width:250px;white-space:normal;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip b{font-size:15px}
+.base{position:absolute;left:0;right:0;height:2px;background:var(--line)}
+.tlegend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:8px 0}
+.tlegend span{display:inline-flex;align-items:center;gap:7px}
+.lg{width:14px;height:14px;display:inline-block;background:var(--mute);border-radius:50%}
+.lg.bo{border-radius:2px;transform:rotate(45deg);width:12px;height:12px}
+.lg.v{background:transparent;box-shadow:inset 0 0 0 3px var(--mute)}
+.tdet{background:var(--card);border-radius:14px;padding:16px 20px;margin-top:12px;min-height:64px;border-top:6px solid var(--c,var(--line))}
+.tsum{background:var(--card);border-radius:14px;padding:18px 22px;font-size:16px;margin-top:10px}
+.pm{min-width:720px}.pm th{white-space:nowrap}.pm td{vertical-align:top}.pm td.na{color:var(--mute);text-align:center}
+.pp{font-size:18px;font-family:'Space Grotesk',sans-serif}.pc{font-weight:600;font-variant-numeric:tabular-nums}
+.prow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 9.5em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.prow .pl b{display:block;font-size:15px}.prow .pl span{font-size:13px;color:var(--mute)}
+.pbar{height:22px;border-radius:5px;background:var(--c);min-width:3px}
+.pbar.st{background:repeating-linear-gradient(135deg,var(--c) 0 6px,light-dark(#D9D6CE,#555) 6px 9px)}
+.pv{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.pv b{font-size:16px}
+.pgrp{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:700;margin:22px 0 4px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.facts>div{background:var(--card);border-radius:14px;padding:16px 18px;font-size:15px}
+.facts .big2{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;line-height:1.1;display:block;margin-bottom:4px}
+@media(max-width:700px){.prow{grid-template-columns:minmax(0,1fr) 7.5em}.prow .pbar{grid-column:1 / -1;order:3}.facts{grid-template-columns:minmax(0,1fr)}}
+.intro5{max-width:820px;font-size:17px;margin-top:14px}.intro5 p{margin:0 0 10px}.intro5 ol{margin:0 0 12px;padding-left:24px}.intro5 li{margin:4px 0}
+.fn{display:inline-block;font-size:13px;font-weight:700;color:var(--ink);background:var(--soft);border-radius:8px;padding:3px 10px;margin-bottom:8px}
+.headline{font-size:17px;max-width:820px;margin:0 0 16px}
+@media(max-width:600px){.stats,.duo{grid-template-columns:minmax(0,1fr)}.top3{display:none}.bar{height:42px;font-size:13px}.seg{padding-left:5px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.label{order:-1}}
+@media(max-width:600px){.cos{grid-template-columns:minmax(0,1fr)}.prods{columns:1}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.b{transition:none}.tlwrap{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="vShares">
+<section class="band"><div class="wrap">
+<div class="kicker">U.S. carbonated soft drinks, share of sales volume by company</div>
+<h1 style="font-size:clamp(34px,5.5vw,58px);margin-top:8px">The Art of the Feud</h1>
+<div style="font-family:'Space Grotesk',Inter,sans-serif;font-size:clamp(22px,3vw,30px);font-weight:500;color:var(--mute);margin-top:6px">Rivalry and respect?</div>
+<img src="hero.jpg" alt="Illustration: three wrestlers in Coca-Cola, Dr Pepper and Pepsi costumes posing in a wrestling ring" width="1600" height="600" style="display:block;width:100%;height:auto;border-radius:14px;margin-top:20px">
+<div class="intro5">
+<p>Rival firms earn more if they avoid competing hard on price. That can happen through an explicit agreement, which is illegal under U.S. antitrust law, or through tacit, unspoken coordination, such as matching each other's prices without ever talking. Economists point to five conditions that make it easier for firms to collude:</p>
+<ol>
+<li><b>Few firms</b>: fewer players to coordinate and keep in line.</li>
+<li><b>Similar products</b>, which allow simple, matching prices.</li>
+<li><b>Similar costs</b>, which keep profit margins similar so no one gains much by undercutting.</li>
+<li><b>Price transparency</b>, so every firm can see what its rivals charge.</li>
+<li><b>Barriers to entry</b>, which keep newcomers from disturbing the status quo.</li>
+</ol>
+<p>Explore the evidence for each condition below, then decide for yourself: is the soda market a real feud, or rivalry with respect?</p>
+</div>
+<div class="cta"><div style="flex:1 1 320px"><div class="fn">Condition 1 · Few firms</div><h2 style="font-size:26px">Who makes what?</h2><p style="margin:6px 0 0;color:var(--mute)">How concentrated is the U.S. soda market? See each company’s share of sales since 2004 and every brand it sells.</p></div><a class="go-btn" href="#explore">Explore the brands →</a></div>
+<div class="cta"><div style="flex:1 1 320px"><div class="fn">Condition 2 · Similar products</div><h2 style="font-size:26px">What’s in that, anyway?</h2><p style="margin:6px 0 0;color:var(--mute)">Pick up any soda: what’s probably in it? Compare the ingredients across 150 varieties.</p></div><a class="go-btn" href="#ingredients">See the ingredients →</a></div>
+<div class="cta"><div style="flex:1 1 320px"><div class="fn">Condition 3 · Similar costs</div><h2 style="font-size:26px">What does it cost to make?</h2><p style="margin:6px 0 0;color:var(--mute)">Estimated ingredient cost per 12 oz serving, ingredient by ingredient.</p></div><a class="go-btn" href="#ingredients">See ingredient costs →</a></div>
+<div class="cta"><div style="flex:1 1 320px"><div class="fn">Condition 4 · Price transparency</div><h2 style="font-size:26px">What does it cost on the shelf?</h2><p style="margin:6px 0 0;color:var(--mute)">Shelf prices by package size and company. Does price depend on the size or the brand?</p></div><a class="go-btn" href="#prices">Compare prices →</a></div>
+<div class="cta"><div style="flex:1 1 320px"><div class="fn">Condition 5 · Barriers to entry</div><h2 style="font-size:26px">Who, what, when?</h2><p style="margin:6px 0 0;color:var(--mute)">When each brand was born, whether today’s owner created it or bought it, and how few independents remain.</p></div><a class="go-btn" href="#timeline">See the timeline →</a></div>
+<div class="cta"><div style="flex:1 1 320px"><h2 style="font-size:26px">Test your understanding</h2><p style="margin:6px 0 0;color:var(--mute)">Scan the code with your phone, or open the quiz directly, to check what you learned about market share, brands, ingredients and prices.</p><a class="go-btn" style="margin-top:14px" href="https://docs.google.com/forms/d/e/1FAIpQLSdo1nOQ8ZXE_pCMqMbvY_3Lkz-OiZTIVWFQclLimaUXyRRO1A/viewform" target="_blank" rel="noopener">Open the quiz →</a></div><img src="qr.png" alt="QR code linking to the quiz" width="180" height="180" style="background:#fff;padding:8px;border-radius:10px;flex:none"></div>
+
+</div></section>
+</div>
+
+<div id="vTime" hidden>
+<section class="band"><div class="wrap">
+<a class="back" href="#shares">← Back to explore the industry</a>
+<h1 style="font-size:clamp(32px,5vw,48px)">Who, what, when? When each soda brand was born</h1>
+<p style="color:var(--mute);font-size:17px;margin:12px 0 0">Each mark is a brand, placed at the year it was first sold and colored by the company that owns it today. Gray marks are independent brands, owned by none of the Big Three. Hollow marks are varieties: new flavors, diet and zero versions. Hover over a mark (or tap it) to see what it is. Use the buttons to hide a company, or the varieties, and see what’s left.</p>
+<div class="tgl" id="tgl"></div>
+<div class="tsum" id="tsum" aria-live="polite"></div>
+<div class="tlegend"><span><i class="lg"></i>Created by today’s owner</span><span><i class="lg bo"></i>Bought by today’s owner</span><span><i class="lg v"></i>Variety (new flavor, diet or zero)</span></div>
+<div class="tlnav"><button type="button" class="tool" id="tPrev">← Earlier</button><span class="note" style="margin:0">The axis breaks between 1783 and 1855.</span><button type="button" class="tool" id="tNext">Later →</button></div>
+<div class="tlwrap" id="tlw" tabindex="0" aria-label="Brand timeline, scrolls sideways"><div class="tlin" id="tl"></div></div>
+<div class="tdet" id="tdet" aria-live="polite">Hover over or tap any mark for details.</div>
+<p class="note" style="margin-top:24px">Years are the brand's first sale, usually under an earlier name or owner (Pepsi began as "Brad's Drink"; Mug as Belfast Root Beer). Acquisition years for the Dr Pepper group's brands are when Cadbury Schweppes, which later became Keurig Dr Pepper, acquired them. These come from company histories and are approximate. Marks shown as "about" a year have uncertain dates. Varieties are a selection of major launches, not all 185 products; dates are first national launch and some are approximate.</p>
+</div></section>
+</div>
+
+<div id="vPrice" hidden>
+<section class="band"><div class="wrap">
+<a class="back" href="#shares">← Back to explore the industry</a>
+<h1 style="font-size:clamp(32px,5vw,48px)">Does price depend on the size or the brand?</h1>
+<p style="color:var(--mute);font-size:17px;margin:12px 0 0;max-width:820px">Regular shelf prices at Walmart for the same package across companies. Read across a row to compare brands; read down a column to compare sizes. Each cell shows the price and the cost per fluid ounce.</p>
+<div class="facts">
+<div><span class="big2">Brand: almost no difference</span>Within each size, Coca-Cola, PepsiCo and Keurig Dr Pepper sell within a few cents of each other, for example $2.47–$2.48 for a 2-liter and $8.66–$8.97 for a 12-pack.</div>
+<div><span class="big2">Size: a big difference</span>Within each brand, the price per ounce from a 20 oz bottle is more than three times the price from a 2-liter (about 12¢ vs. 3.7¢ per ounce).</div>
+<div><span class="big2">The real brand gap</span>is between the Big Three and everyone else: store brands cost about half as much per ounce, and premium independents like Olipop cost more than twice as much.</div>
+</div>
+<div class="scroll"><table class="pm" id="pm"></table></div>
+<p class="note" style="margin-top:14px">Darker cells cost more per ounce. For comparison, the U.S. government's national averages across all brands were $2.22 for a 2-liter (Feb. 2026) and $0.61 per can in a 12-pack (June 2026). Prices are regular online shelf prices at Walmart in 2026 and vary by store, region and week; a dash means no comparable price was found. Promotions often cut 12-pack prices by a third or more, and each company's own flavors usually share one price per package.</p>
+<p class="note">For discussion: rivals charging nearly identical prices is common in markets with a few large sellers. It can reflect similar costs, price leadership or tacit coordination; identical shelf prices alone don't show which.</p>
+<div class="src"><b style="color:var(--ink)">Sources</b><ol>
+<li>BLS Average Price Data via FRED: all soft drinks, 12-pack of 12 oz cans (APU0000FN1102, June 2026) and 2-liter bottle (APU0000FN1101, Feb. 2026).</li>
+<li>Walmart.com listings (2026): Coca-Cola, Mountain Dew and Dr Pepper 20 oz bottles; Coke, Sprite, Fanta, Pepsi and Canada Dry 10-pack mini cans; Coca-Cola, Diet Coke, Coke Zero Sugar, Pepsi, Dr Pepper, Great Value and Olipop 12-packs; Coca-Cola, Pepsi, Dr Pepper and Sam's Cola 2-liters.</li>
+</ol></div>
+</div></section>
+</div>
+
+<div id="vIngr" hidden>
+<section class="band" id="ingredients" ><div class="wrap">
+<a class="back" href="#shares">← Back to explore the industry</a>
+<h2 style="font-size:32px;margin-bottom:8px">Pick up a soda: what's probably in it?</h2>
+<p class="headline" id="ingHead"></p>
+<div class="scroll"><table class="stack" id="ingTable"><thead><tr><th>Ingredient</th><th>What it does</th><th class="num">Varieties</th><th>Share of varieties</th><th class="num">Est. cost per 12 oz</th></tr></thead><tbody></tbody></table></div>
+<div class="cta" style="margin-top:16px"><div><h3 style="font-size:20px">So what does the stuff in the can cost?</h3><p style="margin:6px 0 0">A regular soda's listed ingredients cost roughly <b>3–4¢ per 12 oz</b>, and about 90% of that is the corn syrup. A diet soda's cost well under <b>1¢</b>. Neither figure includes the secret flavor blend, which the companies don't disclose. Diet and regular usually sell for the same price.</p></div></div>
+<p class="note" id="ingNote"></p>
+<p class="note">Cost estimates are rough bulk-ingredient costs only (no can, bottling, shipping, marketing or profit). Amounts per can are typical levels; companies don't publish exact recipes. Prices: high fructose corn syrup ~$0.35/lb (USDA via Fox Business, 2025); citric acid ~$1.66/kg (IMARC, North America, Dec. 2025); phosphoric acid ~$984/metric ton (Intratec, U.S., Nov. 2025); acesulfame potassium ~$4,935/metric ton (IMARC, U.S., June 2025); aspartame ~$15.86/kg and caffeine ~$31/kg (Pharmaoffer trade averages, 2026); sweetener amounts from a Coca-Cola Light label (240 mg/L aspartame, 160 mg/L acesulfame K). Rows marked "rough" use typical usage levels and general price ranges, not a specific quote.</p>
+</div></section>
+<p class="wrap note" style="padding:0 max(5vw,16px)">Tip: click an ingredient to see which brands’ flagship drinks contain it.</p>
+</div>
+
+<div id="vExplore" hidden>
+<header class="band"><div class="wrap">
+<a class="back" href="#shares">← Back to explore the industry</a>
+<h1>What's on the soda shelf? The Big Three's U.S. brands</h1>
+<p>Coca-Cola, PepsiCo and Keurig Dr Pepper sold about nine of every ten cases of U.S. soda in 2024. Click any brand to see every product it sells and what's in its flagship drink.</p>
+<div class="howto">Click an ingredient to light up every brand whose flagship drink contains it.</div>
+<div class="chart" style="margin-top:22px">
+<h2 style="font-size:24px">Share of U.S. soda volume, 2004–2024</h2><div style="color:var(--mute);margin-top:4px">Click a company’s color in any bar to open its brands.</div>
+<div class="legend"><span><i style="background:var(--ko)"></i>Coca-Cola Co.</span><span><i style="background:var(--pep)"></i>PepsiCo</span><span><i style="background:var(--kdp)"></i>Dr Pepper group*</span><span><i style="background:light-dark(#D9D6CE,#444)"></i>All others</span></div>
+<div id="bars"></div>
+<div style="font-size:13px;color:var(--mute)">*Dr Pepper group = Cadbury Schweppes Americas (2004–07), Dr Pepper Snapple Group (2008–18), Keurig Dr Pepper (July 2018 on). Bars sum to 100% of all-channel soda volume.</div>
+</div>
+<div class="src" style="margin-top:12px"><b style="color:var(--ink)">Data notes.</b> Beverage Digest estimates of U.S. all-channel (retail, fountain, vending) soda volume share. Its recent estimates also include carbonated energy drinks, so 2024 is not perfectly comparable with earlier years. The 2018 values come from a secondary source.
+<b style="color:var(--ink);display:block;margin-top:10px">Sources</b>
+<ol><li>2004: Beverage Digest/Maxwell via Associated Press, NBCNews.com, Mar. 4, 2005; CNN Money, Mar. 7, 2005.</li>
+<li>2009: Beverage Digest via Associated Press, Manufacturing.net, Mar. 2010.</li>
+<li>2013: Beverage Digest via Market Realist, Dec. 24, 2014.</li>
+<li>2018: “Coca-Cola’s Future Growth Strategy,” University Honors Program, University of Nebraska Omaha.</li>
+<li>2024: Beverage Digest via Statista, company market share series (updated May 13, 2025).</li>
+<li>Brand shares: Beverage Digest via CNN, June 3, 2024; CSP Daily News.</li></ol></div>
+<div class="cos" id="cos"></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="tools">
+<button class="tool" id="clearBtn" type="button">Clear selection</button>
+</div>
+<div class="main">
+<div id="shelves"></div>
+<aside class="label" id="label" aria-live="polite"></aside>
+</div>
+</div></section>
+
+
+
+<section class="band src" style="padding-top:0"><div class="wrap">
+<b style="color:var(--ink)">Notes.</b> Product lists are approximate and reflect U.S. lineups in late 2026; limited-time flavors (LTO) come and go, and availability varies by region and bottler. Brands distributed for another company (Pepsi bottlers deliver Dr Pepper, Crush and Schweppes, for example) are listed under the brand's owner. Ingredient lists are for the regular flagship drink as printed on recent U.S. labels; brands marked "typical label" were not checked against a current label for this page, and bottlers sometimes change formulas, so check the can. Market shares are Beverage Digest volume estimates.
+<b style="color:var(--ink);display:block;margin-top:12px">Sources</b>
+<ol>
+<li>PepsiCo product lineup: <a href="https://businessservices.ufl.edu/wp-content/uploads/2025/12/2025-Q4-Product-Portfolio.pdf">Pepsi 2025 Q4 Product Portfolio, University of Florida Business Services</a>.</li>
+<li>Coca-Cola cherry lineup: <a href="https://www.coca-cola.com/ca/en/media-center/news/coca-cola-cherry-float-diet-coke-cherry-canada">Coca-Cola, Cherry Float and Diet Coke Cherry release</a>; <a href="https://coca-cola.com/us/en/brands/sprite/products">Sprite products (coca-cola.com)</a>; <a href="https://www.coca-cola.com/us/en/brands/coca-cola/products">Coca-Cola products (coca-cola.com)</a>.</li>
+<li>Keurig Dr Pepper flavors: <a href="https://www.keurigdrpepper.com/keurig-dr-pepper-unveils-bold-new-flavors-across-iconic-u-s-cold-beverages-portfolio/">KDP 2025 new flavor lineup</a>; <a href="https://en.wikipedia.org/wiki/List_of_Keurig_Dr_Pepper_brands">List of Keurig Dr Pepper brands (Wikipedia)</a>.</li>
+<li>Ingredient labels: <a href="https://www.kroger.com/p/pepsi-cola-soda/0001200000568">Pepsi (Kroger)</a>; <a href="https://www.walmart.com/ip/seort/164001965">Dr Pepper (Walmart)</a>; <a href="https://world.openfoodfacts.org/product/11604046/cocacola-coca-cola">Coca-Cola (Open Food Facts)</a>; <a href="https://hy-vee.com/aisles-online/p/76312/Sprite-LemonLime-Soda-12Pk">Sprite (Hy-Vee)</a>; <a href="https://www.walmart.com/ip/42794635">7UP (Walmart)</a>; <a href="https://en.wikipedia.org/wiki/Mountain_Dew">Mountain Dew (Wikipedia, citing label)</a>; Fanta Orange label (Cornell Cooperative Extension sheet, with brominated vegetable oil removed after the FDA's 2024 ban).</li>
+<li>2024 market shares: Beverage Digest via Statista (May 2025).</li>
+</ol>
+</div></section>
+</div>
+
+<footer class="band" style="border-top:1px solid var(--line);margin-top:24px;padding-top:24px;padding-bottom:32px"><div class="wrap" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)">
+<div>Built by <b style="color:var(--ink)">Thomas Andrews</b>, Department of Economics and Finance, West Chester University · 2026</div>
+<div style="flex-basis:100%">For more information on the construction of this project, contact <a href="mailto:tandrews@wcupa.edu" style="color:var(--ink);font-weight:600">tandrews@wcupa.edu</a>.</div>
+<div>Data: Beverage Digest, U.S. Bureau of Labor Statistics, company and retailer sources (listed in each section)</div>
+</div></footer>
+<script>
+{
+const CO={
+ko:{name:'The Coca-Cola Company',share:'47.1%',c:'var(--ko)',t:'var(--koT)'},
+pep:{name:'PepsiCo',share:'23.8%',c:'var(--pep)',t:'var(--pepT)'},
+kdp:{name:'Keurig Dr Pepper',share:'21.5%',c:'var(--kdp)',t:'var(--kdpT)'}};
+
+const ING={
+'Carbonated water':['Base','The drink itself: about 90% water with dissolved carbon dioxide for fizz.'],
+'High fructose corn syrup':['Sweetener','Corn-based sugar syrup; the standard sweetener in regular U.S. sodas.'],
+'Sugar':['Sweetener','Cane or beet sugar.'],
+'Caramel color':['Color','Gives colas and root beers their brown color.'],
+'Phosphoric acid':['Acid','Sharp tartness typical of colas and Dr Pepper.'],
+'Citric acid':['Acid','Fruity tartness for citrus, ginger and fruit sodas.'],
+'Natural flavors':['Flavor','The brand’s proprietary flavor blend; the closely guarded "secret formula".'],
+'Natural & artificial flavors':['Flavor','Proprietary flavor blend that includes synthetic flavor compounds.'],
+'Caffeine':['Stimulant','Adds a mild bitterness and a lift.'],
+'Sodium benzoate':['Preservative','Prevents mold and yeast in acidic drinks.'],
+'Potassium sorbate':['Preservative','Prevents mold and yeast; often paired with sodium benzoate.'],
+'Sodium citrate':['Buffer','Softens and steadies the acidity.'],
+'Potassium citrate':['Buffer','Softens and steadies the acidity.'],
+'Calcium disodium EDTA':['Stabilizer','Binds trace metals to protect flavor and color.'],
+'Concentrated orange juice':['Flavor','Real juice for citrus character (Mountain Dew).'],
+'Grapefruit juice concentrate':['Flavor','Real juice for grapefruit character (Squirt).'],
+'Gum arabic':['Emulsifier','Keeps flavor oils evenly mixed.'],
+'Glycerol ester of rosin':['Emulsifier','Weights citrus oils so they don’t float to the top.'],
+'Modified food starch':['Emulsifier','Holds flavor oils and cloudiness in suspension.'],
+'Sodium polyphosphates':['Stabilizer','Protects flavor in fruit sodas.'],
+'Erythorbic acid':['Antioxidant','Keeps flavors from going stale.'],
+'Quillaia extract':['Foaming agent','Tree-bark extract that gives root beer its foamy head.'],
+'Yellow 5':['Color','Artificial yellow dye.'],
+'Yellow 6':['Color','Artificial orange-yellow dye.'],
+'Red 40':['Color','Artificial red dye.'],
+'Aspartame':['Zero-cal sweetener','Used in Diet Coke, Coke Zero, Pepsi Zero, Diet Dr Pepper and most zero-sugar sodas.'],
+'Acesulfame potassium':['Zero-cal sweetener','Often blended with aspartame for a more sugar-like taste.']};
+
+const L=(n,t)=>({n,t});const lto=n=>L(n,'LTO');const z=n=>L(n,'Zero');
+const B=[
+{co:'ko',name:'Coca-Cola',fl:'Coca-Cola Original',src:'label',ing:['Carbonated water','High fructose corn syrup','Caramel color','Phosphoric acid','Natural flavors','Caffeine'],
+p:[L('Coca-Cola Original Taste'),z('Coca-Cola Zero Sugar'),z('Diet Coke'),L('Caffeine Free Coca-Cola'),z('Coca-Cola Zero Sugar Caffeine Free'),z('Caffeine Free Diet Coke'),L('Coca-Cola Cherry'),z('Coca-Cola Cherry Zero Sugar'),z('Diet Coke Cherry'),L('Coca-Cola Cherry Float'),z('Coca-Cola Zero Sugar Cherry Float'),z('Coca-Cola Cherry Vanilla Zero Sugar'),L('Coca-Cola Vanilla'),z('Coca-Cola Vanilla Zero Sugar'),L('Coca-Cola Orange Cream'),lto('Coca-Cola Holiday Creamy Vanilla'),lto('Coca-Cola Holiday Creamy Vanilla Zero Sugar'),L('Coca-Cola with Coffee Dark Blend'),L('Coca-Cola with Coffee Vanilla'),z('Coca-Cola with Coffee Zero Sugar Vanilla'),L('Mexican Coca-Cola (cane sugar)')]},
+{co:'ko',name:'Sprite',fl:'Sprite',src:'label',ing:['Carbonated water','High fructose corn syrup','Citric acid','Natural flavors','Sodium citrate','Sodium benzoate'],
+p:[L('Sprite'),z('Sprite Zero Sugar'),L('Sprite Cherry'),L('Sprite Tropical Mix'),L('Sprite Chill'),lto('Sprite Winter Spiced Cranberry'),lto('Sprite Winter Spiced Cranberry Zero Sugar')]},
+{co:'ko',name:'Fanta',fl:'Fanta Orange',src:'label',ing:['Carbonated water','High fructose corn syrup','Citric acid','Sodium benzoate','Natural flavors','Modified food starch','Sodium polyphosphates','Glycerol ester of rosin','Yellow 6','Red 40'],
+p:[L('Fanta Orange'),z('Fanta Zero Sugar Orange'),L('Fanta Grape'),L('Fanta Strawberry'),L('Fanta Pineapple'),L('Fanta Peach'),L('Fanta Berry'),L('Fanta Piña Colada'),lto('Fanta Crimson Sour Cherry')]},
+{co:'ko',name:'Barq’s',fl:'Barq’s Root Beer',src:'typical',ing:['Carbonated water','High fructose corn syrup','Caramel color','Sodium benzoate','Citric acid','Caffeine','Natural & artificial flavors','Gum arabic'],
+p:[L('Barq’s Root Beer'),z('Diet Barq’s Root Beer'),L('Barq’s Red Crème Soda')]},
+{co:'ko',name:'Pibb',fl:'Pibb Xtra',src:'typical',ing:['Carbonated water','High fructose corn syrup','Caramel color','Phosphoric acid','Natural & artificial flavors','Sodium benzoate','Caffeine'],
+p:[L('Pibb Xtra'),z('Pibb Zero'),L('Mr. Pibb Thrillin’ Vanilla'),L('Mr. Pibb Punchin’ Peach')]},
+{co:'ko',name:'Fresca',fl:'Fresca Original Citrus',src:'typical',ing:['Carbonated water','Citric acid','Natural flavors','Potassium citrate','Aspartame','Acesulfame potassium'],
+p:[z('Fresca Original Citrus'),z('Fresca Black Cherry Citrus'),z('Fresca Peach Citrus')]},
+{co:'ko',name:'Seagram’s',fl:'Seagram’s Ginger Ale',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Natural flavors','Sodium benzoate'],
+p:[L('Seagram’s Ginger Ale'),z('Seagram’s Diet Ginger Ale'),L('Seagram’s Tonic Water')]},
+{co:'ko',name:'Mello Yello',fl:'Mello Yello',src:'typical',ing:['Carbonated water','High fructose corn syrup','Concentrated orange juice','Citric acid','Natural flavors','Sodium benzoate','Caffeine','Yellow 5'],
+p:[L('Mello Yello'),z('Mello Yello Zero')]},
+{co:'ko',name:'Other Coca-Cola',fl:'',src:'none',ing:[],
+p:[L('Surge'),L('Delaware Punch'),L('Simply Pop (prebiotic soda, several flavors)')]},
+
+{co:'pep',name:'Pepsi',fl:'Pepsi',src:'label',ing:['Carbonated water','High fructose corn syrup','Caramel color','Sugar','Phosphoric acid','Caffeine','Citric acid','Natural flavors'],
+p:[L('Pepsi'),z('Diet Pepsi'),z('Pepsi Zero Sugar'),L('Pepsi Real Sugar'),L('Pepsi Caffeine Free'),z('Diet Pepsi Caffeine Free'),L('Pepsi Wild Cherry'),z('Pepsi Zero Sugar Wild Cherry'),L('Pepsi Wild Cherry and Cream'),z('Pepsi Zero Sugar Wild Cherry & Cream'),L('Pepsi Kosher'),z('Diet Pepsi Kosher'),L('Pepsi Prebiotic Cola')]},
+{co:'pep',name:'Mountain Dew',fl:'Mountain Dew',src:'label',ing:['Carbonated water','High fructose corn syrup','Concentrated orange juice','Citric acid','Natural flavors','Sodium benzoate','Caffeine','Sodium citrate','Erythorbic acid','Gum arabic','Calcium disodium EDTA','Yellow 5'],
+p:[L('Mountain Dew'),z('Diet Mountain Dew'),z('Mountain Dew Zero Sugar'),L('Code Red'),L('Baja Blast'),z('Baja Blast Zero Sugar'),L('Voltage'),L('Live Wire'),L('Infinite Swirl'),L('Maui Burst'),L('Overdrive'),L('Purple Thunder'),z('Purple Thunder Zero Sugar'),lto('Baja Cabo Citrus'),lto('Baja Cabo Citrus Zero Sugar'),lto('Summer Freeze'),lto('Summer Freeze Zero Sugar')]},
+{co:'pep',name:'Starry',fl:'Starry',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Natural flavors','Potassium citrate','Sodium benzoate','Calcium disodium EDTA'],
+p:[L('Starry'),z('Starry Zero Sugar')]},
+{co:'pep',name:'Mug',fl:'Mug Root Beer',src:'typical',ing:['Carbonated water','High fructose corn syrup','Caramel color','Sodium benzoate','Citric acid','Natural & artificial flavors','Gum arabic','Quillaia extract'],
+p:[L('Mug Root Beer'),z('Mug Zero Root Beer')]},
+{co:'pep',name:'Manzanita Sol',fl:'Manzanita Sol',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Natural flavors','Sodium benzoate','Caramel color'],
+p:[L('Manzanita Sol (apple soda)')]},
+{co:'pep',name:'poppi',fl:'',src:'none',ing:[],
+p:['Strawberry Lemon','Orange','Orange Cream','Wild Berry','Classic Cola','Root Beer','Raspberry Rose','Doc Pop','Watermelon Grape','Lemon Lime','Cherry Limeade','Cream Soda','Cherry Cola','Alpine Blast','Ginger Lime'].map(n=>L('poppi '+n,'Prebiotic'))},
+
+{co:'kdp',name:'Dr Pepper',fl:'Dr Pepper',src:'label',ing:['Carbonated water','High fructose corn syrup','Caramel color','Phosphoric acid','Natural & artificial flavors','Sodium benzoate','Caffeine'],
+p:[L('Dr Pepper'),L('Dr Pepper Made with Sugar'),L('Caffeine Free Dr Pepper'),L('Dr Pepper Cherry'),L('Dr Pepper Cherry Vanilla'),L('Dr Pepper & Cream Soda'),L('Dr Pepper Strawberries & Cream'),L('Dr Pepper Blackberry'),z('Diet Dr Pepper'),z('Caffeine Free Diet Dr Pepper'),z('Diet Dr Pepper Cherry'),z('Diet Dr Pepper Cherry Vanilla'),z('Diet Dr Pepper & Cream Soda'),z('Dr Pepper Zero Sugar'),z('Dr Pepper Zero Sugar Cherry'),z('Dr Pepper Zero Sugar Cream Soda'),z('Dr Pepper Zero Sugar Blackberry'),z('Dr Pepper Zero Sugar Strawberries & Cream'),lto('Dr Pepper Creamy Coconut'),lto('Dr Pepper Creamy Coconut Zero Sugar')]},
+{co:'kdp',name:'7UP',fl:'7UP',src:'label',ing:['Carbonated water','High fructose corn syrup','Citric acid','Potassium citrate','Natural flavors','Calcium disodium EDTA'],
+p:[L('7UP'),z('7UP Zero Sugar'),L('7UP Cherry'),z('7UP Zero Sugar Cherry'),L('7UP Tropical'),z('7UP Tropical Zero Sugar'),lto('7UP Shirley Temple')]},
+{co:'kdp',name:'Canada Dry',fl:'Canada Dry Ginger Ale',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Sodium benzoate','Natural flavors','Caramel color'],
+p:[L('Canada Dry Ginger Ale'),z('Canada Dry Zero Sugar Ginger Ale'),L('Canada Dry Bold Ginger Ale'),L('Canada Dry Fruit Splash Cherry'),L('Canada Dry Fruit Splash Strawberry'),lto('Canada Dry Cranberry Ginger Ale'),L('Canada Dry Tonic Water')]},
+{co:'kdp',name:'Crush',fl:'Crush Orange',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Sodium benzoate','Modified food starch','Natural flavors','Glycerol ester of rosin','Yellow 6','Red 40'],
+p:[L('Crush Orange'),z('Crush Zero Sugar Orange'),L('Crush Grape'),L('Crush Strawberry'),L('Crush Pineapple'),L('Crush Peach'),L('Crush Watermelon'),L('Crush Electric Blue Raspberry')]},
+{co:'kdp',name:'A&W',fl:'A&W Root Beer',src:'typical',ing:['Carbonated water','High fructose corn syrup','Sodium benzoate','Caramel color','Natural & artificial flavors','Quillaia extract'],
+p:[L('A&W Root Beer'),z('A&W Zero Sugar Root Beer'),L('A&W Cream Soda'),z('A&W Zero Sugar Cream Soda'),lto('A&W Root Beer Float'),lto('A&W Root Beer Float Zero Sugar')]},
+{co:'kdp',name:'Sunkist',fl:'Sunkist Orange',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Sodium benzoate','Modified food starch','Caffeine','Natural flavors','Glycerol ester of rosin','Yellow 6','Red 40'],
+p:[L('Sunkist Orange'),z('Sunkist Zero Sugar Orange'),L('Sunkist Grape'),L('Sunkist Strawberry'),L('Sunkist Pineapple')]},
+{co:'kdp',name:'Schweppes',fl:'Schweppes Ginger Ale',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Natural flavors','Sodium benzoate'],
+p:[L('Schweppes Ginger Ale'),z('Schweppes Ginger Ale Zero Sugar'),L('Schweppes Ginger Ale Raspberry'),L('Schweppes Tonic Water'),z('Schweppes Tonic Zero Sugar')]},
+{co:'kdp',name:'Squirt',fl:'Squirt',src:'typical',ing:['Carbonated water','High fructose corn syrup','Citric acid','Grapefruit juice concentrate','Natural flavors','Sodium benzoate'],
+p:[L('Squirt'),z('Squirt Zero Sugar')]},
+{co:'kdp',name:'RC Cola',fl:'RC Cola',src:'typical',ing:['Carbonated water','High fructose corn syrup','Caramel color','Phosphoric acid','Natural flavors','Sodium benzoate','Caffeine'],
+p:[L('RC Cola'),L('Cherry RC'),z('RC Zero Sugar')]},
+{co:'kdp',name:'Regional & craft',fl:'',src:'none',ing:[],
+p:[L('Sun Drop'),z('Diet Sun Drop'),L('Vernors Ginger Soda'),z('Vernors Zero Sugar'),L('Big Red'),z('Big Red Zero Sugar'),L('Stewart’s Root Beer'),L('Stewart’s Orange ’n Cream'),L('Stewart’s Black Cherry'),L('Stewart’s Cream Soda'),L('IBC Root Beer'),L('IBC Cream Soda'),L('Nehi Grape'),L('Nehi Orange'),L('Nehi Peach'),z('Diet Rite'),L('Cactus Cooler')]}
+];
+B.forEach((b,i)=>b.id='b'+i);
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sel=null,ingSel=null;
+
+const cos=document.getElementById('cos');
+cos.innerHTML=Object.entries(CO).map(([k,c])=>{
+const bs=B.filter(b=>b.co===k);const n=bs.reduce((s,b)=>s+b.p.length,0);
+return `<div class="co" style="--c:${c.c};--t:${c.t}"><h2>${esc(c.name)}</h2><div class="n"><div><b>${bs.length}</b><span>brand groups shown</span></div><div><b>${n}</b><span>products</span></div><div><b>${c.share}</b><span>2024 volume share</span></div></div></div>`}).join('');
+
+const shelves=document.getElementById('shelves');
+shelves.innerHTML=Object.entries(CO).map(([k,c])=>`<div class="shelf" style="--c:${c.c}"><h3><i></i>${esc(c.name)}</h3><div class="brands">${
+B.filter(b=>b.co===k).map(b=>`<button type="button" class="b ${k}" id="${b.id}" data-id="${b.id}" aria-pressed="false" style="--c:${c.c}">${esc(b.name)}<small>${b.p.length}</small></button>`).join('')}</div></div>`).join('');
+
+const label=document.getElementById('label');
+function renderLabel(){
+if(!sel){label.style.setProperty('--c','var(--line)');
+label.innerHTML=`<div class="empty"><b>Pick a brand</b> from the shelves to open its label: every product it sells in the U.S. and the main ingredients of its flagship drink.${ingSel?`<p>Highlighted: brands whose flagship contains <b>${esc(ingSel)}</b>.</p>`:''}</div>`;return}
+const b=B.find(x=>x.id===sel),c=CO[b.co];
+label.style.setProperty('--c',c.c);label.style.setProperty('--t',c.t);
+const nz=b.p.filter(p=>p.t==='Zero').length,nl=b.p.filter(p=>p.t==='LTO').length;
+const meta=[`${b.p.length} products`,nz?`${nz} zero/diet`:'',nl?`${nl} limited-time`:''].filter(Boolean).join(' · ');
+const ingHtml=b.ing.length?`<h3>Main ingredients: ${esc(b.fl)}</h3><div class="ings">${b.ing.map(i=>`<button type="button" class="ing${i===ingSel?' on':''}" data-ing="${esc(i)}" title="${esc(ING[i]?ING[i][1]:'')}">${esc(i)}</button>`).join('')}</div><div class="note">Listed in label order (largest amount first).${b.src==='typical'?' Typical label; not checked against a current can for this page.':''} Zero-sugar versions drop the corn syrup and add zero-calorie sweeteners, usually aspartame and acesulfame potassium.</div>`
+:`<div class="note">Ingredients vary by product in this group; see each label.</div>`;
+label.innerHTML=`<div class="co-name">${esc(c.name)}</div><h2>${esc(b.name)}</h2><div class="meta">${meta}</div><h3>Products</h3><ul class="prods">${b.p.map(p=>`<li>${esc(p.n)}${p.t?`<span class="tag${p.t==='Zero'?' z':''}">${esc(p.t)}</span>`:''}</li>`).join('')}</ul>${ingHtml}`}
+
+function paint(){
+for(const b of B){const el=document.getElementById(b.id);el.setAttribute('aria-pressed',String(b.id===sel));
+const has=ingSel?b.ing.includes(ingSel):false;el.classList.toggle('match',!!ingSel&&has);el.classList.toggle('dim',!!ingSel&&!has)}
+for(const tr of document.querySelectorAll('#ingTable tbody tr'))tr.classList.toggle('sel',tr.dataset.ing===ingSel);
+renderLabel()}
+
+shelves.addEventListener('click',e=>{const t=e.target.closest('.b');if(!t)return;sel=sel===t.dataset.id?null:t.dataset.id;paint();
+if(window.innerWidth<=900)label.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+label.addEventListener('click',e=>{const t=e.target.closest('.ing');if(!t)return;ingSel=ingSel===t.dataset.ing?null:t.dataset.ing;paint()});
+document.getElementById('clearBtn').addEventListener('click',()=>{sel=null;ingSel=null;paint()});
+
+/* Estimate each variety's ingredients from its brand's flagship label:
+   zero/diet drops corn syrup and sugar and adds aspartame (plus acesulfame K, except Diet Coke);
+   "sugar" versions swap corn syrup for sugar; caffeine-free drops caffeine. */
+function varIng(b,p){let s=new Set(b.ing);const n=p.n;
+if(p.t==='Zero'&&!b.ing.includes('Aspartame')){s.delete('High fructose corn syrup');s.delete('Sugar');s.add('Aspartame');if(!/Diet Coke/.test(n))s.add('Acesulfame potassium')}
+if(/Real Sugar|Made with Sugar|cane sugar/.test(n)){s.delete('High fructose corn syrup');s.add('Sugar')}
+if(/Caffeine Free/.test(n))s.delete('Caffeine');return s}
+const vars=B.filter(b=>b.ing.length).flatMap(b=>b.p.map(p=>varIng(b,p)));
+const M=vars.length,MIN=10,total=B.reduce((s,b)=>s+b.p.length,0);
+const all=Object.keys(ING).map(k=>[k,vars.filter(v=>v.has(k)).length]).sort((a,b)=>b[1]-a[1]);
+const counts=all.filter(c=>c[1]>=MIN),rare=all.filter(c=>c[1]<MIN&&c[1]>0);
+const pct=n=>Math.round(n/M*100);
+const g=k=>pct((all.find(c=>c[0]===k)||[0,0])[1]);
+document.getElementById('ingHead').textContent=`Across ${M} varieties, ${g('Carbonated water')}% list carbonated water, ${g('Natural flavors')+g('Natural & artificial flavors')}% list a flavor blend, ${g('High fructose corn syrup')}% are sweetened with high fructose corn syrup, ${g('Aspartame')}% with aspartame, and ${g('Sodium benzoate')}% are preserved with sodium benzoate. A typical soda is fizzy water + a sweetener + an acid + flavor + a preservative.`;
+document.getElementById('ingNote').textContent=`Counts cover ${M} of the ${total} products on this page (brands whose flagship label is known; poppi, Simply Pop and the smaller regional brands are left out). Each variety's ingredients are estimated from its brand's flagship label: zero and diet versions drop the corn syrup and add aspartame (and acesulfame potassium, except Diet Coke), "real sugar" versions swap in sugar, and caffeine-free versions drop caffeine. Flavor variants may add colors or acids not counted here. Rows found in fewer than ${MIN} varieties are left out: ${rare.map(c=>c[0]).join(', ')}.`;
+const COST={
+'Carbonated water':['< 0.1\u00a2','~340 g water + ~2.5 g CO\u2082; both nearly free in bulk'],
+'High fructose corn syrup':['~3\u00a2','~39 g of sugars at ~$0.35/lb (USDA, 2025)'],
+'Natural flavors':['Not public','Proprietary concentrate; the companies don\u2019t disclose it'],
+'Natural & artificial flavors':['Not public','Proprietary concentrate; the companies don\u2019t disclose it'],
+'Sodium benzoate':['< 0.1\u00a2','~70 mg at a few dollars/kg (rough)'],
+'Citric acid':['~0.1\u00a2','~0.5\u20131 g at ~$1.66/kg (N. America, Dec 2025)'],
+'Caffeine':['~0.1\u00a2','~34\u201338 mg at ~$20\u201331/kg'],
+'Caramel color':['~0.1\u00a2','~0.3\u20130.5 g at a few dollars/kg (rough)'],
+'Phosphoric acid':['< 0.1\u00a2','~0.2 g at ~$1/kg (U.S., Nov 2025)'],
+'Aspartame':['~0.1\u20130.3\u00a2','~85\u2013190 mg at ~$16/kg'],
+'Acesulfame potassium':['< 0.1\u00a2','~57 mg at ~$5/kg (U.S., mid-2025)'],
+'Calcium disodium EDTA':['< 0.1\u00a2','A few milligrams (rough)'],
+'Sodium citrate':['< 0.1\u00a2','~0.1 g at ~$1\u20132/kg (rough)'],
+'Potassium citrate':['< 0.1\u00a2','~0.1 g at a few dollars/kg (rough)'],
+'Gum arabic':['< 0.1\u00a2','~0.1 g at a few dollars/kg (rough)'],
+'Glycerol ester of rosin':['< 0.1\u00a2','~0.05 g (rough)'],
+'Modified food starch':['< 0.1\u00a2','~0.1 g (rough)'],
+'Yellow 6':['< 0.1\u00a2','Milligrams (rough)'],
+'Red 40':['< 0.1\u00a2','Milligrams (rough)'],
+'Yellow 5':['< 0.1\u00a2','Milligrams (rough)'],
+'Concentrated orange juice':['~0.1\u20130.5\u00a2','A gram or two of juice concentrate (rough)'],
+'Erythorbic acid':['< 0.1\u00a2','Milligrams (rough)']};
+const tbody=document.querySelector('#ingTable tbody');
+tbody.innerHTML=counts.map(([k,n])=>`<tr data-ing="${esc(k)}"><td><button type="button" data-ing="${esc(k)}">${esc(k)}</button><div class="grp">${esc(ING[k][0])}</div></td><td>${esc(ING[k][1])}</td><td class="num">${n} of ${M}</td><td><div class="meter"><span><i style="width:${pct(n)}%"></i></span><b>${pct(n)}%</b></div></td><td class="num"><b>${esc((COST[k]||['\u2014'])[0])}</b><div class="grp" style="white-space:normal;text-align:right">${esc((COST[k]||['',''])[1])}</div></td></tr>`).join('');
+tbody.addEventListener('click',e=>{const t=e.target.closest('button[data-ing]');if(!t)return;ingSel=t.dataset.ing;sel=null;paint();toShelves=true;if(location.hash==='#explore')route();else location.hash='explore'});
+
+const Y=[['2004',43.1,31.7,14.5],['2009',41.9,29.9,16.4],['2013',42.4,27.7,16.9],['2018',42.8,25.6,17.9],['2024',47.1,23.8,21.5]];
+document.getElementById('bars').innerHTML=Y.map(([y,a,b,c])=>{const o=Math.round((100-a-b-c)*10)/10;
+return `<div class="row"><div class="yr">${y}</div><div class="bar">
+<a class="seg" href="#coca-cola" style="width:${a}%;background:var(--ko)" aria-label="Coca-Cola ${a}% in ${y}">${a}%</a>
+<a class="seg" href="#pepsico" style="width:${b}%;background:var(--pep)" aria-label="PepsiCo ${b}% in ${y}">${b}%</a>
+<a class="seg kdp" href="#keurig-dr-pepper" style="width:${c}%;background:var(--kdp)" aria-label="Dr Pepper group ${c}% in ${y}">${c}%</a>
+<div class="seg oth" style="width:${o}%">${o}%</div></div><div class="top3">Top 3: <b>${(a+b+c).toFixed(1)}%</b></div></div>`}).join('');
+
+const TCO=Object.assign({},CO,{ind:{name:'Independent',c:'#8A8A8A',t:'light-dark(#5E5E5E,#BDBDBD)'}});
+const T=[
+['ko',1876,'Moxie','Maine\u2019s official soft drink; one of the first mass-produced U.S. sodas',2018],
+['ind',1889,'Shasta','Founded at Mt. Shasta, California',1985,0,'National Beverage Corp.'],
+['ind',1907,'Faygo','Founded in Detroit',1987,0,'National Beverage Corp.'],
+['ind',1917,'Cheerwine','Salisbury, North Carolina; still run by the founding family',0,0,'Carolina Beverage Corp.'],
+['ind',1950,'Jarritos','c. Mexican fruit sodas, widely sold in the U.S.',0,0,'Novamex'],
+['ind',1995,'Jones Soda','Seattle',0,0,'Jones Soda Co. (public)'],
+['ind',2007,'Zevia','Stevia-sweetened, zero sugar',0,0,'Zevia (public)'],
+['ind',2018,'Olipop','Prebiotic soda; turned down buyout talks from Coca-Cola and PepsiCo',0,0,'Olipop (private)'],
+['ko',1886,'Coca-Cola','Created by pharmacist John Pemberton in Atlanta'],
+['ko',1898,'Barq\u2019s Root Beer','Founded in Biloxi, Mississippi',1995],
+['ko',1940,'Fanta','Created by Coca-Cola\u2019s German bottler; U.S. launch 1960'],
+['ko',1961,'Sprite','Coca-Cola\u2019s answer to 7UP'],
+['ko',1966,'Fresca',''],
+['ko',1972,'Mr. Pibb','Coca-Cola\u2019s answer to Dr Pepper; now Pibb Xtra'],
+['ko',1979,'Mello Yello','Coca-Cola\u2019s answer to Mountain Dew'],
+['ko',1982,'Diet Coke','',0,1],
+['ko',1985,'Cherry Coke','',0,1],
+['ko',1996,'Surge',''],
+['ko',2002,'Seagram\u2019s mixers','Coca-Cola bought the ginger ale and mixers line from Diageo and Pernod Ricard',2002],
+['ko',2005,'Coca-Cola Zero (now Zero Sugar)','',0,1],
+['ko',2025,'Simply Pop','Prebiotic soda'],
+['ko',1974,'Diet Sprite (now Sprite Zero Sugar)','c.',0,1],
+['ko',1983,'Caffeine-Free Coca-Cola','',0,1],
+['ko',1986,'Diet Cherry Coke','',0,1],
+['ko',2002,'Vanilla Coke','',0,1],
+['ko',2021,'Coca-Cola with Coffee','',0,1],
+['ko',2026,'Coca-Cola Cherry Float','',0,1],
+['pep',1893,'Pepsi-Cola','Created as \u201cBrad\u2019s Drink\u201d in New Bern, North Carolina'],
+['pep',1940,'Mountain Dew','Created by Tennessee bottlers',1964],
+['pep',1940,'Mug Root Beer','Sold as Belfast Root Beer in San Francisco',1986],
+['pep',1950,'Manzanita Sol','Apple soda from Mexico; U.S. launch 2005',1996],
+['pep',1964,'Diet Pepsi','',0,1],
+['pep',2007,'Pepsi Max (now Pepsi Zero Sugar)','',0,1],
+['pep',2018,'poppi','Prebiotic soda founded in Austin, Texas; bought for $1.95 billion',2025],
+['pep',2023,'Starry','Replaced Sierra Mist as Pepsi\u2019s lemon-lime'],
+['pep',1982,'Pepsi Free (caffeine-free Pepsi)','',0,1],
+['pep',1988,'Wild Cherry Pepsi','',0,1],
+['pep',1988,'Diet Mountain Dew','',0,1],
+['pep',2001,'Mountain Dew Code Red','',0,1],
+['pep',2003,'Mountain Dew Live Wire','c.',0,1],
+['pep',2004,'Mountain Dew Baja Blast','Taco Bell fountain exclusive at first',0,1],
+['pep',2008,'Mountain Dew Voltage','',0,1],
+['pep',2009,'Pepsi Throwback (now Real Sugar)','c.',0,1],
+['pep',2019,'Mountain Dew Zero Sugar','c.',0,1],
+['pep',2025,'Pepsi Prebiotic Cola','',0,1],
+['kdp',1783,'Schweppes','Founded in Geneva; the group\u2019s oldest root'],
+['kdp',1866,'Vernors','c. Detroit ginger soda',1993],
+['kdp',1885,'Dr Pepper','Created in Waco, Texas',1995],
+['kdp',1904,'Canada Dry','Created in Toronto',1986],
+['kdp',1905,'RC Cola','Royal Crown, Columbus, Georgia',2000],
+['kdp',1911,'Crush','Orange Crush',1989],
+['kdp',1919,'A&W Root Beer','Lodi, California',1993],
+['kdp',1919,'IBC Root Beer','St. Louis',-1],
+['kdp',1924,'Nehi','Royal Crown\u2019s fruit sodas',2000],
+['kdp',1924,'Stewart\u2019s','Root beer stands in Ohio',2000],
+['kdp',1929,'7UP','Created in St. Louis',1995],
+['kdp',1937,'Big Red','Waco, Texas',2018],
+['kdp',1938,'Squirt','Phoenix, Arizona',1993],
+['kdp',1949,'Sun Drop','c.',-1],
+['kdp',1958,'Diet Rite','Royal Crown\u2019s diet cola',2000],
+['kdp',1962,'Diet Dr Pepper','Launched as \u201cDietetic Dr Pepper\u201d',0,1],
+['kdp',1966,'Cactus Cooler','Orange-pineapple soda',-1],
+['kdp',1978,'Sunkist soda','Licensed from Sunkist Growers',1984],
+['kdp',1970,'Diet 7UP','c. Launched as Sugar Free 7UP',0,1],
+['kdp',1987,'Cherry 7UP','c.',0,1],
+['kdp',2004,'Dr Pepper Cherry Vanilla','c.',0,1],
+['kdp',2009,'Dr Pepper Cherry','c.',0,1],
+['kdp',2020,'Dr Pepper & Cream Soda','',0,1],
+['kdp',2021,'Dr Pepper Zero Sugar','c.',0,1],
+['kdp',2023,'Dr Pepper Strawberries & Cream','',0,1],
+['kdp',2024,'Dr Pepper Creamy Coconut','Limited-time flavor',0,1],
+['kdp',2024,'Canada Dry Fruit Splash Cherry','',0,1],
+['kdp',2025,'Dr Pepper Blackberry','',0,1],
+['kdp',2025,'7UP Tropical','',0,1],
+['kdp',2026,'Canada Dry Fruit Splash Strawberry','',0,1]];
+const ERA=[[0,1899,'Before 1900'],[1900,1949,'1900\u20131949'],[1950,1999,'1950\u20131999'],[2000,2100,'2000 to today']];
+const show={ko:true,pep:true,kdp:true,ind:true};let showVar=true;
+document.getElementById('tgl').innerHTML=Object.entries(TCO).map(([k,c])=>`<button type="button" class="tg" data-co="${k}" aria-pressed="true" style="--c:${c.c}">${esc(c.name)}</button>`).join('')+`<button type="button" class="tg" data-co="var" aria-pressed="true" style="--c:var(--mute)">Varieties</button>`;
+let tSel=-1;const tlw=document.getElementById('tlw');
+function showDet(){const d=document.getElementById('tdet');const t=T[tSel];if(!t||!show[t[0]]){d.style.setProperty('--c','var(--line)');d.textContent='Hover over or tap any mark for details.';return}const c=TCO[t[0]];d.style.setProperty('--c',c.c);const note=t[3].replace(/^c\.\s*/,'');d.innerHTML=`<b style="font-size:18px">${esc(t[2])}</b> \u00b7 first sold ${/^c\./.test(t[3])?'about ':''}${t[1]}<div style="margin-top:4px">Owned today by <b>${esc(t[6]||c.name)}</b>${t[6]?' (independent of the Big Three)':''}. ${t[4]?(t[4]>0?`Not created by its owner: acquired in ${t[4]}.`:'Not created by its owner: acquired later (year uncertain).'):t[5]?'A variety (flavor, diet or zero version) launched by its owner.':'Created by its owner.'}${note?' '+esc(note)+'.':''}</div>`}
+function drawT(){
+const v=T.filter(t=>show[t[0]]&&(showVar||!t[5])).sort((a,b)=>a[1]-b[1]);
+const brands=v.filter(t=>!t[5]),bought=brands.filter(t=>t[4]);
+const names=Object.keys(show).filter(k=>show[k]).map(k=>TCO[k].name);
+document.getElementById('tsum').innerHTML=v.length?`Showing <b>${brands.length}</b> brands from ${esc(names.join(', '))}. Today\u2019s owner <b>bought ${bought.length}</b> of them and <b>created ${brands.length-bought.length}</b>. Plus <b>${v.length-brands.length}</b> variety launches. Median founding year of the brands: <b>${brands.length?brands.map(t=>t[1]).sort((a,b)=>a-b)[Math.floor((brands.length-1)/2)]:'\u2014'}</b>.`:'All companies are hidden. Turn one back on.';
+const tlEl=document.getElementById('tl'),cw=Math.max(900,(tlw.clientWidth||1100));
+const X0=1855,X1=2030,BRK=96,PAD=24,AX=34,RH=21;
+const PX=(cw-BRK-PAD)/(X1-X0),xOf=y=>y<X0?40:BRK+(y-X0)*PX;
+const rows=[];let dots='';let maxR=0;
+for(const t of v){const x=xOf(t[1]);let r=rows.findIndex(e=>e<x-19);if(r<0){r=rows.length;rows.push(-1e9)}rows[r]=x;maxR=Math.max(maxR,r);t._r=r;t._x=x}
+const H=AX+(maxR+1)*RH+56;
+for(const t of v){const c=TCO[t[0]];const i=T.indexOf(t);
+dots+=`<button type="button" class="tdot${t[5]?' v':t[4]?' bo':''}" data-i="${i}" aria-pressed="${i===tSel}" aria-label="${esc(t[2])}, ${t[1]}, ${esc(c.name)}" style="left:${t._x}px;bottom:${AX+8+t._r*RH}px;--c:${c.c}"></button>`}
+let axis=`<div class="base" style="bottom:${AX}px"></div><div class="tick" style="left:40px;bottom:8px">1783</div><div class="brk" style="left:${BRK-30}px;bottom:${AX}px;top:auto;height:${H-AX}px"></div>`;
+const step=PX<5.5?20:10;
+for(let y=1860;y<=2020;y+=step)axis+=`<div class="tick" style="left:${xOf(y)}px;bottom:8px">${y}</div><div class="grid" style="left:${xOf(y)}px;bottom:${AX}px;height:${H-AX}px"></div>`;
+tlEl.style.width=cw+'px';tlEl.style.height=H+'px';
+tlEl.innerHTML=axis+dots+'<div class="tip" id="tip" hidden></div>';
+for(const b of document.querySelectorAll('.tg'))b.setAttribute('aria-pressed',String(b.dataset.co==='var'?showVar:show[b.dataset.co]))}
+function tipFor(b){const tip=document.getElementById('tip');if(!b){tip.hidden=true;return}const t=T[+b.dataset.i],c=TCO[t[0]];
+tip.innerHTML=`<b>${esc(t[2])}</b><br>${/^c\./.test(t[3])?'about ':''}${t[1]} \u00b7 ${esc(c.name)}${t[6]?' ('+esc(t[6])+')':''}<br>${t[4]?(t[4]>0?'Bought '+t[4]:'Bought (year uncertain)'):t[5]?'Variety, launched by its owner':'Created by its owner'}`;
+tip.hidden=false;const W=tlEl.clientWidth,bx=b.offsetLeft,by=b.offsetTop,tw=tip.offsetWidth,th=tip.offsetHeight;
+tip.style.left=Math.min(Math.max(4,bx-tw/2),W-tw-4)+'px';tip.style.top=(by-th-10<2?by+26:by-th-10)+'px'}
+const tlEl0=document.getElementById('tl');
+tlEl0.addEventListener('mouseover',e=>tipFor(e.target.closest('.tdot')));
+tlEl0.addEventListener('mouseleave',()=>tipFor(null));
+tlEl0.addEventListener('focusin',e=>tipFor(e.target.closest('.tdot')));
+tlEl0.addEventListener('focusout',()=>tipFor(null));
+tlEl0.addEventListener('click',e=>{const b=e.target.closest('.tdot');if(!b)return;tSel=+b.dataset.i;for(const x of document.querySelectorAll('.tdot'))x.setAttribute('aria-pressed',String(x===b));showDet();tipFor(b)});
+document.getElementById('tPrev').addEventListener('click',()=>tlw.scrollBy({left:-Math.max(300,tlw.clientWidth*0.8)}));
+document.getElementById('tNext').addEventListener('click',()=>tlw.scrollBy({left:Math.max(300,tlw.clientWidth*0.8)}));
+document.getElementById('tgl').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;if(b.dataset.co==='var')showVar=!showVar;else show[b.dataset.co]=!show[b.dataset.co];drawT();showDet()});
+drawT();
+const tlRO=new ResizeObserver(()=>{if(!document.getElementById('vTime').hidden)drawT()});tlRO.observe(tlw);
+const PCOL=[['ko','Coca-Cola Co.'],['pep','PepsiCo'],['kdp','Keurig Dr Pepper'],['st','Store brand'],['ind','Independent']];
+const PM=[
+['20 oz bottle',20,{ko:[2.48,'Coca-Cola'],pep:[2.48,'Mountain Dew'],kdp:[2.38,'Dr Pepper']}],
+['Mini cans, 10 \u00d7 7.5 oz',75,{ko:[6.94,'Coke, Sprite, Fanta'],pep:[6.78,'Pepsi'],kdp:[6.26,'Canada Dry']}],
+['12-pack, 12 oz cans',144,{ko:[8.66,'Coke, Diet Coke, Coke Zero'],pep:[8.97,'Pepsi'],kdp:[8.97,'Dr Pepper'],st:[4.46,'Great Value'],ind:[22.40,'Olipop']}],
+['2-liter bottle',67.6,{ko:[2.47,'Coca-Cola'],pep:[2.48,'Pepsi'],kdp:[2.48,'Dr Pepper'],st:[1.22,'Sam\u2019s Cola (on sale for $1.00)']}]];
+const cpo=(p,oz)=>p/oz*100;
+const allc=PM.flatMap(r=>Object.values(r[2]).map(v=>cpo(v[0],r[1])));const cmin=Math.min(...allc),cmax=Math.max(...allc);
+const heat=c=>{const t=Math.log(c/cmin)/Math.log(cmax/cmin);return `color-mix(in srgb, light-dark(#F4D7B5,#6A4A2A) ${Math.round(t*100)}%, var(--card))`};
+document.getElementById('pm').innerHTML=`<thead><tr><th>Package</th>${PCOL.map(([k,n])=>`<th><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${k==='st'||k==='ind'?'#8A8A8A':`var(--${k})`};margin-right:6px"></span>${esc(n)}</th>`).join('')}</tr></thead><tbody>`+
+PM.map(([n,oz,v])=>`<tr><td><b>${esc(n)}</b><div class="grp">${oz} fl oz total</div></td>${PCOL.map(([k])=>{const x=v[k];if(!x)return '<td class="na">\u2014</td>';const c=cpo(x[0],oz);
+return `<td style="background:${heat(c)}"><b class="pp">$${x[0].toFixed(2)}</b><div class="pc">${c.toFixed(1)}\u00a2/oz</div><div class="grp">${esc(x[1])}</div></td>`}).join('')}</tr>`).join('')+'</tbody>';
+const ROUTE={'coca-cola':'ko','pepsico':'pep','keurig-dr-pepper':'kdp'};
+const vS=document.getElementById('vShares'),vE=document.getElementById('vExplore'),vT=document.getElementById('vTime'),vP=document.getElementById('vPrice'),vI=document.getElementById('vIngr');let toShelves=false;
+function route(){const h=location.hash.slice(1);const co=ROUTE[h];
+const ex=!!co||h==='explore';const tl=h==='timeline',pr=h==='prices',ig=h==='ingredients';vS.hidden=ex||tl||pr||ig;vE.hidden=!ex;vT.hidden=!tl;vP.hidden=!pr;vI.hidden=!ig;
+if(co){sel=B.find(b=>b.co===co).id;ingSel=null;paint();
+const sh=document.querySelectorAll('.shelf')[Object.keys(CO).indexOf(co)];
+requestAnimationFrame(()=>(window.innerWidth<=900?label:sh).scrollIntoView({block:'start'}))}
+else if(h==='explore'&&toShelves){toShelves=false;requestAnimationFrame(()=>document.getElementById('shelves').scrollIntoView({block:'start'}))}
+else window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+sel='b0';paint();route();
+}
+</script>
+</body>
+</html>
